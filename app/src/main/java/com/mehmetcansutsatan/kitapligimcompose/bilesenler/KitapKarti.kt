@@ -13,12 +13,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.mehmetcansutsatan.kitapligimcompose.Kitap
 import com.mehmetcansutsatan.kitapligimcompose.R
+import com.mehmetcansutsatan.kitapligimcompose.veri.KitapKaydi
 
 @Composable
 fun KitapKarti(
-    kitap: Kitap,
+    kitap: KitapKaydi,
     onItemClick: () -> Unit
 ) {
     val bitti = kitap.okunduMu()
@@ -124,11 +124,11 @@ fun KitapKartiPreview() {
     MaterialTheme {
         Column(modifier = Modifier.padding(16.dp)) {
             KitapKarti(
-                kitap = Kitap(1, "Simyacı", "Paulo Coelho", "Felsefe", 184, 184, 5)
+                kitap = KitapKaydi(id = 1, ad = "Simyacı", yazar = "Paulo Coelho", tur = "Felsefe", sayfaSayisi = 184, okunanSayfa = 184, puan = 5)
             ) {}
             Spacer(modifier = Modifier.height(8.dp))
             KitapKarti(
-                kitap = Kitap(2, "Suç ve Ceza", "Dostoyevski", "Roman", 400, 150, null)
+                kitap = KitapKaydi(id = 2, ad = "Suç ve Ceza", yazar = "Dostoyevski", tur = "Roman", sayfaSayisi = 400, okunanSayfa = 150, puan = null)
             ) {}
         }
     }

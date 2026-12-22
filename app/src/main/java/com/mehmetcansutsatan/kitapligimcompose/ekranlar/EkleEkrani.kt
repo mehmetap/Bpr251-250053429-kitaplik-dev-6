@@ -164,9 +164,10 @@ fun EkleEkrani(
 
                     if (hatali) return@Button
 
-                    val yeniId = viewModel.kitapEkle(ad, yazar, secilenTur, sayfa!!)
-                    Toast.makeText(context, "Kitap eklendi", Toast.LENGTH_SHORT).show()
-                    onKitapEklendi(yeniId)
+                    viewModel.kitapEkle(ad, yazar, secilenTur, sayfa!!) { yeniId ->
+                        Toast.makeText(context, "Kitap eklendi", Toast.LENGTH_SHORT).show()
+                        onKitapEklendi(yeniId)
+                    }
                 },
                 enabled = kaydetAktif,
                 modifier = Modifier.fillMaxWidth()

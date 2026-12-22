@@ -10,3 +10,6 @@ data class DetayRota(val kitapId: Int)
 
 @Serializable
 object EkleRota
+
+@Serializable
+object KitapBulRota

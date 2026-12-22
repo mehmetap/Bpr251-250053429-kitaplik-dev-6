@@ -25,6 +25,9 @@ import androidx.compose.ui.unit.sp
 import com.mehmetcansutsatan.kitapligimcompose.KitapViewModel
 import com.mehmetcansutsatan.kitapligimcompose.R
 import com.mehmetcansutsatan.kitapligimcompose.bilesenler.PuanSecici
+import com.mehmetcansutsatan.kitapligimcompose.veri.KitapKaydi
+import kotlinx.coroutines.MainScope
+import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -34,9 +37,16 @@ fun DetayEkrani(
     onGeriDon: () -> Unit
 ) {
     val context = LocalContext.current
-    val kitap = viewModel.kitapBul(kitapId)
+    var kitap by remember { mutableStateOf<KitapKaydi?>(null) }
+    var yukleniyor by remember { mutableStateOf(true) }
+    var silmeOnayGoster by remember { mutableStateOf(false) }
 
-    if (kitap == null) {
+    LaunchedEffect(kitapId) {
+        kitap = viewModel.kitapBul(kitapId)
+        yukleniyor = false
+    }
+
+    if (!yukleniyor && kitap == null) {
         LaunchedEffect(Unit) {
             Toast.makeText(context, context.getString(R.string.kitap_bulunamadi), Toast.LENGTH_SHORT).show()
             onGeriDon()
@@ -44,21 +54,55 @@ fun DetayEkrani(
         return
     }
 
-    var okunanSayfaInput by remember(kitap.id, kitap.okunanSayfa) {
-        mutableStateOf(kitap.okunanSayfa.toString())
+    if (yukleniyor || kitap == null) {
+        Box(modifier = Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            CircularProgressIndicator()
+        }
+        return
+    }
+
+    val currentKitap = kitap!!
+
+    var okunanSayfaInput by remember(currentKitap.id, currentKitap.okunanSayfa) {
+        mutableStateOf(currentKitap.okunanSayfa.toString())
     }
     var sayfaHata by remember { mutableStateOf(false) }
 
-    val yuzde = if (kitap.sayfaSayisi > 0) {
-        (kitap.okunanSayfa * 100) / kitap.sayfaSayisi
+    val yuzde = if (currentKitap.sayfaSayisi > 0) {
+        (currentKitap.okunanSayfa * 100) / currentKitap.sayfaSayisi
     } else 0
 
     val durumMesaji = when {
         yuzde >= 100 -> stringResource(R.string.durum_tebrikler)
         yuzde in 50..99 -> stringResource(R.string.durum_yariyi_gectin)
         yuzde in 1..49 -> stringResource(R.string.durum_guzel)
-        kitap.okunanSayfa > 0 -> stringResource(R.string.durum_guzel)
+        currentKitap.okunanSayfa > 0 -> stringResource(R.string.durum_guzel)
         else -> stringResource(R.string.durum_baslamadi)
+    }
+
+    if (silmeOnayGoster) {
+        AlertDialog(
+            onDismissRequest = { silmeOnayGoster = false },
+            title = { Text("Kitap Silme Onayı") },
+            text = { Text("«${currentKitap.ad}» kitaplığınızdan silinsin mi?") },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        silmeOnayGoster = false
+                        viewModel.kitapSil(currentKitap)
+                        Toast.makeText(context, "Kitap silindi", Toast.LENGTH_SHORT).show()
+                        onGeriDon()
+                    }
+                ) {
+                    Text("Sil", color = MaterialTheme.colorScheme.error)
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { silmeOnayGoster = false }) {
+                    Text("İptal")
+                }
+            }
+        )
     }
 
     Scaffold(
@@ -71,11 +115,7 @@ fun DetayEkrani(
                     }
                 },
                 actions = {
-                    IconButton(onClick = {
-                        viewModel.kitapSil(kitap.id)
-                        Toast.makeText(context, "Kitap silindi", Toast.LENGTH_SHORT).show()
-                        onGeriDon()
-                    }) {
+                    IconButton(onClick = { silmeOnayGoster = true }) {
                         Icon(Icons.Default.Delete, contentDescription = stringResource(R.string.sil), tint = MaterialTheme.colorScheme.error)
                     }
                 }
@@ -91,14 +131,14 @@ fun DetayEkrani(
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
             Text(
-                text = kitap.ad,
+                text = currentKitap.ad,
                 fontSize = 22.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onSurface
             )
 
             Text(
-                text = kitap.yazar,
+                text = currentKitap.yazar,
                 fontSize = 16.sp,
                 color = MaterialTheme.colorScheme.onSurfaceVariant
             )
@@ -108,14 +148,14 @@ fun DetayEkrani(
                 color = MaterialTheme.colorScheme.secondaryContainer
             ) {
                 Text(
-                    text = kitap.tur,
+                    text = currentKitap.tur,
                     modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                     color = MaterialTheme.colorScheme.onSecondaryContainer
                 )
             }
 
             Text(
-                text = stringResource(R.string.sayfa_durumu, kitap.okunanSayfa, kitap.sayfaSayisi, yuzde),
+                text = stringResource(R.string.sayfa_durumu, currentKitap.okunanSayfa, currentKitap.sayfaSayisi, yuzde),
                 fontSize = 15.sp,
                 color = MaterialTheme.colorScheme.onSurface
             )
@@ -155,12 +195,15 @@ fun DetayEkrani(
                 Button(
                     onClick = {
                         val yeniSayfa = okunanSayfaInput.toIntOrNull()
-                        if (yeniSayfa == null || yeniSayfa !in 0..kitap.sayfaSayisi) {
+                        if (yeniSayfa == null || yeniSayfa !in 0..currentKitap.sayfaSayisi) {
                             sayfaHata = true
                         } else {
                             sayfaHata = false
-                            viewModel.okunanSayfaGuncelle(kitap.id, yeniSayfa)
+                            viewModel.okunanSayfaGuncelle(currentKitap.id, yeniSayfa)
                             Toast.makeText(context, "Sayfa güncellendi", Toast.LENGTH_SHORT).show()
+                            MainScope().launch {
+                                kitap = viewModel.kitapBul(kitapId)
+                            }
                         }
                     },
                     modifier = Modifier.align(Alignment.CenterVertically)
@@ -171,7 +214,7 @@ fun DetayEkrani(
 
             if (sayfaHata) {
                 Text(
-                    text = stringResource(R.string.hata_gecerli_sayfa, kitap.sayfaSayisi),
+                    text = stringResource(R.string.hata_gecerli_sayfa, currentKitap.sayfaSayisi),
                     color = MaterialTheme.colorScheme.error,
                     fontSize = 12.sp
                 )
@@ -181,11 +224,14 @@ fun DetayEkrani(
 
             // Puanlama Bölümü
             PuanSecici(
-                secilenPuan = kitap.puan,
-                aktifMi = kitap.okunduMu()
+                secilenPuan = currentKitap.puan,
+                aktifMi = currentKitap.okunduMu()
             ) { puan ->
-                viewModel.puanVer(kitap.id, puan)
+                viewModel.puanVer(currentKitap.id, puan)
                 Toast.makeText(context, "Puan kaydedildi", Toast.LENGTH_SHORT).show()
+                MainScope().launch {
+                    kitap = viewModel.kitapBul(kitapId)
+                }
             }
 
             HorizontalDivider()
@@ -193,7 +239,7 @@ fun DetayEkrani(
             // Paylaş ve Web'de Ara Butonları
             Button(
                 onClick = {
-                    val mesaj = context.getString(R.string.oner_mesaj, kitap.ad, kitap.yazar)
+                    val mesaj = context.getString(R.string.oner_mesaj, currentKitap.ad, currentKitap.yazar)
                     val intent = Intent(Intent.ACTION_SEND).apply {
                         type = "text/plain"
                         putExtra(Intent.EXTRA_TEXT, mesaj)
@@ -211,7 +257,7 @@ fun DetayEkrani(
 
             OutlinedButton(
                 onClick = {
-                    val url = "https://www.google.com/search?q=" + Uri.encode(kitap.ad)
+                    val url = "https://www.google.com/search?q=" + Uri.encode(currentKitap.ad)
                     val intent = Intent(Intent.ACTION_VIEW, Uri.parse(url))
                     try {
                         context.startActivity(intent)

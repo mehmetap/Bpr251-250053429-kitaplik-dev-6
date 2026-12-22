@@ -8,6 +8,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.filled.Search
 import androidx.compose.material3.*
 import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
@@ -18,6 +19,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.mehmetcansutsatan.kitapligimcompose.KitapViewModel
 import com.mehmetcansutsatan.kitapligimcompose.R
 import com.mehmetcansutsatan.kitapligimcompose.bilesenler.KitapKarti
@@ -27,7 +29,8 @@ import com.mehmetcansutsatan.kitapligimcompose.bilesenler.KitapKarti
 fun ListeEkrani(
     viewModel: KitapViewModel,
     onKitapClick: (Int) -> Unit,
-    onEkleClick: () -> Unit
+    onEkleClick: () -> Unit,
+    onKitapBulClick: () -> Unit
 ) {
     val context = LocalContext.current
     LaunchedEffect(Unit) {
@@ -35,7 +38,9 @@ fun ListeEkrani(
         Log.d("ODEV", kimlik)
     }
 
-    val filtrelenmisKitaplar = viewModel.gecerliKitaplariGetir()
+    val filtrelenmisKitaplar by viewModel.filtrelenmisKitaplar.collectAsStateWithLifecycle()
+    val secilenTur by viewModel.secilenTur.collectAsStateWithLifecycle()
+
     val toplamKitap = filtrelenmisKitaplar.size
     val okunanKitap = filtrelenmisKitaplar.count { it.okunduMu() }
     val toplamOkunanSayfa = filtrelenmisKitaplar.sumOf { it.okunanSayfa }
@@ -45,7 +50,12 @@ fun ListeEkrani(
     Scaffold(
         topBar = {
             TopAppBar(
-                title = { Text(stringResource(R.string.kitapligim_baslik), fontWeight = FontWeight.Bold) }
+                title = { Text(stringResource(R.string.kitapligim_baslik), fontWeight = FontWeight.Bold) },
+                actions = {
+                    IconButton(onClick = onKitapBulClick) {
+                        Icon(Icons.Default.Search, contentDescription = "Kitap Bul")
+                    }
+                }
             )
         },
         floatingActionButton = {
@@ -81,7 +91,7 @@ fun ListeEkrani(
                 horizontalArrangement = Arrangement.spacedBy(8.dp)
             ) {
                 for (tur in turler) {
-                    val secili = (viewModel.secilenTur == tur)
+                    val secili = (secilenTur == tur)
                     FilterChip(
                         selected = secili,
                         onClick = { viewModel.turSec(tur) },
