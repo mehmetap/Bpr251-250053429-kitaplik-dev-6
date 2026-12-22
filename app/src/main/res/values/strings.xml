@@ -1,6 +1,6 @@
 <resources>
     <string name="app_name">Kitaplığım</string>
-    <string name="odev_kimlik">BPR251 Ödev 2 | Mehmetcan Sütsatan | Öğrenci No 250053429</string>
+    <string name="odev_kimlik">BPR251 Ödev 3 | Mehmetcan Sütsatan | Öğrenci No 250053429</string>
     <string name="kitapligim_baslik">Kitaplığım</string>
     <string name="tumu">Tümü</string>
     <string name="kitap_ekle">Kitap Ekle</string>
